@@ -1,0 +1,49 @@
+{
+  "a11y": { "skipToContent": "Lewati ke konten utama" },
+  "nav": {
+    "home": "Beranda",
+    "explore": "Jelajahi",
+    "community": "Komunitas",
+    "articles": "Artikel",
+    "signIn": "Masuk",
+    "join": "Gabung sekarang",
+    "changeLanguage": "Gunakan bahasa Inggris",
+    "changeTheme": "Ganti tema"
+  },
+  "hero": {
+    "eyebrow": "Pecinta alam & komunitas running",
+    "title": "Jelajah lebih jauh. Bergerak bersama.",
+    "description": "Ruang komunitas untuk bertanya, berbagi pengalaman dan rute, membuat kegiatan, serta menemukan teman mendaki atau berlari.",
+    "primaryAction": "Gabung komunitas",
+    "secondaryAction": "Lihat komunitas",
+    "searchPlaceholder": "Cari gunung, rute lari, diskusi, atau kegiatan…",
+    "searchLabel": "Cari di JelajahBareng"
+  },
+  "features": {
+    "title": "Satu tempat untuk setiap langkah",
+    "description": "Fondasi yang ringan dan aman untuk merencanakan petualangan, berlatih konsisten, dan bertumbuh bersama.",
+    "mountains": {
+      "title": "Jalur pegunungan",
+      "description": "Telusuri gunung, jalur, titik penting, dan catatan keselamatan."
+    },
+    "running": {
+      "title": "Rute untuk berlari",
+      "description": "Temukan rute road dan trail yang sesuai dengan tujuan latihanmu."
+    },
+    "forum": {
+      "title": "Forum komunitas",
+      "description": "Bertanya, berbagi laporan perjalanan, dan belajar dari pengalaman nyata."
+    }
+  },
+  "stats": {
+    "title": "Dibangun untuk komunitas yang aktif",
+    "members": "anggota komunitas",
+    "routes": "rute untuk dijelajahi",
+    "discussions": "diskusi bermanfaat"
+  },
+  "notice": "Informasi jalur, cuaca, harga, dan izin dapat berubah. Selalu verifikasi ke sumber resmi sebelum bepergian.",
+  "footer": {
+    "tagline": "Bergerak bersama, menjaga alam selamanya.",
+    "rights": "Hak cipta dilindungi."
+  }
+}

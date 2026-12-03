@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+
+# Next.js output
+/.next
+/out
+
+# production and test output
+/build
+/coverage
+/playwright-report
+/test-results
+
+# local environment (keep the template)
+.env
+.env.local
+.env.*.local
+.postgres-admin.env
+!.env.example
+
+# generated Prisma clients
+/generated
+/src/generated/prisma
+
+# logs and local tooling
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

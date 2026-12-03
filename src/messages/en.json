@@ -1,0 +1,49 @@
+{
+  "a11y": { "skipToContent": "Skip to main content" },
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "community": "Community",
+    "articles": "Articles",
+    "signIn": "Sign in",
+    "join": "Join now",
+    "changeLanguage": "Switch to Indonesian",
+    "changeTheme": "Change theme"
+  },
+  "hero": {
+    "eyebrow": "Outdoor enthusiasts & running communities",
+    "title": "Explore farther. Move together.",
+    "description": "A community to ask, share experiences and routes, organize events, and find hiking or running companions.",
+    "primaryAction": "Join the community",
+    "secondaryAction": "View community",
+    "searchPlaceholder": "Search mountains, running routes, discussions, or events…",
+    "searchLabel": "Search JelajahBareng"
+  },
+  "features": {
+    "title": "One place for every step",
+    "description": "A fast and secure foundation to plan adventures, train consistently, and grow together.",
+    "mountains": {
+      "title": "Mountain trails",
+      "description": "Explore mountains, trails, key waypoints, and safety notes."
+    },
+    "running": {
+      "title": "Routes to run",
+      "description": "Find road and trail routes that match your training goals."
+    },
+    "forum": {
+      "title": "Community forum",
+      "description": "Ask questions, share trip reports, and learn from real experience."
+    }
+  },
+  "stats": {
+    "title": "Built for an active community",
+    "members": "community members",
+    "routes": "routes to explore",
+    "discussions": "helpful discussions"
+  },
+  "notice": "Trail, weather, pricing, and permit information may change. Always verify with official sources before traveling.",
+  "footer": {
+    "tagline": "Move together, protect nature forever.",
+    "rights": "All rights reserved."
+  }
+}

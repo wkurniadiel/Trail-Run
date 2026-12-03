@@ -1,0 +1,937 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  MEMBER
+  COMMUNITY_ADMIN
+  MODERATOR
+  SUPER_ADMIN
+}
+
+enum CategoryType {
+  PECINTA_ALAM
+  RUNNING
+  REGIONAL
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum Visibility {
+  PRIVATE
+  FOLLOWERS
+  PUBLIC
+}
+
+enum Segment {
+  PECINTA_ALAM
+  RUNNING
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  LOCKED
+  ARCHIVED
+}
+
+enum ReactionType {
+  LIKE
+  LOVE
+  INSIGHTFUL
+  SUPPORT
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  REJECTED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  FULL
+  CANCELLED
+  COMPLETED
+}
+
+enum ParticipantStatus {
+  GOING
+  WAITLIST
+  CANCELLED
+}
+
+enum ThreadType {
+  DISCUSSION
+  QUESTION
+  TRIP_REPORT
+  GEAR_REVIEW
+  EVENT_REVIEW
+  FIND_PARTNER
+  ANNOUNCEMENT
+  POLL
+  RUN_REPORT
+}
+
+enum DifficultyLevel {
+  EASY
+  MODERATE
+  HARD
+  EXTREME
+}
+
+enum RunType {
+  ROAD
+  TRAIL
+  INTERVAL
+  TEMPO
+  LONG_RUN
+  RECOVERY
+  RACE
+  OTHER
+}
+
+enum FollowTargetType {
+  CATEGORY
+  FORUM
+  THREAD
+  COMMUNITY
+  USER
+}
+
+enum CommunityVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum CommunityMemberStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  BLOCKED
+}
+
+enum ModerationActionType {
+  HIDE
+  DELETE
+  RESTORE
+  LOCK
+  UNLOCK
+  MOVE
+  WARN
+  SUSPEND
+  BAN
+}
+
+enum ReputationReason {
+  THREAD_CREATED
+  THREAD_REACTION_RECEIVED
+  COMMENT_REACTION_RECEIVED
+  BEST_ANSWER
+  MODERATION_PENALTY
+  MANUAL_ADJUSTMENT
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum NotificationType {
+  COMMENT
+  REACTION
+  MENTION
+  FOLLOW
+  EVENT
+  MESSAGE
+  SYSTEM
+}
+
+model User {
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                    String?
+  email                   String                    @unique
+  image                   String?
+  passwordHash            String?                   @map("password_hash")
+  emailVerified           DateTime?                 @map("email_verified") @db.Timestamptz
+  role                    UserRole                  @default(MEMBER)
+  status                  UserStatus                @default(PENDING_VERIFICATION)
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt               DateTime?                 @map("deleted_at") @db.Timestamptz
+  profile                 UserProfile?
+  preferences             UserPreference?
+  accounts                Account[]
+  sessions                Session[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  auditLogs               AuditLog[]
+  forums                  Forum[]
+  threads                 Thread[]
+  comments                Comment[]
+  routes                  Route[]
+  communities             Community[]
+  events                  Event[]
+  media                   Media[]
+  reactions               Reaction[]
+  bookmarks               Bookmark[]
+  reports                 Report[]
+  notifications           Notification[]
+  sentMessages            DirectMessage[]           @relation("SentMessages")
+  receivedMessages        DirectMessage[]           @relation("ReceivedMessages")
+  eventParticipations     EventParticipant[]
+  communityMemberships    CommunityMember[]
+  interests               UserInterest[]
+  forumModerations        ForumModerator[]
+  follows                 Follow[]                  @relation("FollowActor")
+  threadImages            ThreadImage[]
+  pollVotes               PollVote[]
+  communityPosts          CommunityPost[]
+  routeRatings            RouteRating[]
+  conversationMemberships ConversationParticipant[]
+  messages                Message[]
+  moderationActions       ModerationAction[]        @relation("ModerationActor")
+  warningsReceived        Warning[]                 @relation("WarningRecipient")
+  warningsIssued          Warning[]                 @relation("WarningIssuer")
+  badges                  UserBadge[]
+  reputationTransactions  ReputationTransaction[]
+  blockedUsers            UserBlock[]               @relation("Blocker")
+  blockedBy               UserBlock[]               @relation("BlockedUser")
+
+  @@map("users")
+}
+
+model UserBlock {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("BlockedUser", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId, createdAt])
+  @@map("user_blocks")
+}
+
+model UserInterest {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId, createdAt])
+  @@map("user_interests")
+}
+
+model Account {
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String  @map("user_id") @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refreshToken      String? @map("refresh_token")
+  accessToken       String? @map("access_token")
+  expiresAt         Int?    @map("expires_at")
+  tokenType         String? @map("token_type")
+  scope             String?
+  idToken           String? @map("id_token")
+  sessionState      String? @map("session_state")
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime @db.Timestamptz
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([identifier, token])
+  @@map("verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  summary    String
+  metadata   Json?
+  requestId  String?  @map("request_id")
+  ipHash     String?  @map("ip_hash")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model UserProfile {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @unique @map("user_id") @db.Uuid
+  username         String    @unique
+  displayName      String    @map("display_name")
+  bio              String?   @db.VarChar(500)
+  city             String?
+  region           String?
+  countryCode      String?   @map("country_code") @db.VarChar(2)
+  experienceLevel  String?   @map("experience_level")
+  favoriteActivity String?   @map("favorite_activity")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz
+  user             User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("user_profiles")
+}
+
+model UserPreference {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String     @unique @map("user_id") @db.Uuid
+  interests          String[]   @default([])
+  profileVisibility  Visibility @default(PUBLIC) @map("profile_visibility")
+  activityVisibility Visibility @default(PRIVATE) @map("activity_visibility")
+  allowMentions      Boolean    @default(true) @map("allow_mentions")
+  emailNotifications Boolean    @default(true) @map("email_notifications")
+  locale             String     @default("id") @db.VarChar(5)
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+model Forum {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId     String           @map("owner_id") @db.Uuid
+  categoryId  String?          @map("category_id") @db.Uuid
+  name        String
+  slug        String           @unique
+  description String
+  icon        String?
+  bannerUrl   String?          @map("banner_url")
+  segment     Segment
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  owner       User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  category    Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  threads     Thread[]
+  moderators  ForumModerator[]
+
+  @@index([segment, createdAt])
+  @@index([categoryId, createdAt])
+  @@map("forums")
+}
+
+model ForumModerator {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  forumId   String   @map("forum_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  forum     Forum    @relation(fields: [forumId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([forumId, userId])
+  @@index([userId])
+  @@map("forum_moderators")
+}
+
+model Category {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  slug        String       @unique
+  description String?
+  type        CategoryType
+  sortOrder   Int          @default(0) @map("sort_order")
+  isActive    Boolean      @default(true) @map("is_active")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  forums      Forum[]
+
+  @@index([type, sortOrder])
+  @@map("categories")
+}
+
+model Thread {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  forumId             String           @map("forum_id") @db.Uuid
+  authorId            String           @map("author_id") @db.Uuid
+  title               String           @db.VarChar(180)
+  slug                String           @unique
+  content             String
+  status              ContentStatus    @default(PUBLISHED)
+  isTripReport        Boolean          @default(false) @map("is_trip_report")
+  type                ThreadType       @default(DISCUSSION)
+  coverImageUrl       String?          @map("cover_image_url")
+  isPinned            Boolean          @default(false) @map("is_pinned")
+  isFeatured          Boolean          @default(false) @map("is_featured")
+  isSolved            Boolean          @default(false) @map("is_solved")
+  viewCount           Int              @default(0) @map("view_count")
+  lastActivityAt      DateTime         @default(now()) @map("last_activity_at") @db.Timestamptz
+  mountainName        String?          @map("mountain_name")
+  trailName           String?          @map("trail_name")
+  activityDate        DateTime?        @map("activity_date") @db.Date
+  elevationM          Int?             @map("elevation_m")
+  durationMinutes     Int?             @map("duration_minutes")
+  difficulty          DifficultyLevel?
+  trailCondition      String?          @map("trail_condition")
+  waterSources        String?          @map("water_sources")
+  communicationSignal String?          @map("communication_signal")
+  estimatedCost       Decimal?         @map("estimated_cost") @db.Decimal(12, 2)
+  equipmentUsed       String?          @map("equipment_used")
+  permitNotes         String?          @map("permit_notes")
+  safetyNotes         String?          @map("safety_notes")
+  runType             RunType?         @map("run_type")
+  distanceKm          Decimal?         @map("distance_km") @db.Decimal(8, 2)
+  averagePaceSeconds  Int?             @map("average_pace_seconds")
+  location            String?
+  shoesUsed           String?          @map("shoes_used")
+  relatedEventId      String?          @map("related_event_id") @db.Uuid
+  trainingNotes       String?          @map("training_notes")
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt           DateTime?        @map("deleted_at") @db.Timestamptz
+  forum               Forum            @relation(fields: [forumId], references: [id], onDelete: Restrict)
+  author              User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  comments            Comment[]
+  reactions           Reaction[]
+  bookmarks           Bookmark[]
+  media               Media[]
+  tags                ThreadTag[]
+  images              ThreadImage[]
+  poll                Poll?
+
+  @@index([forumId, status, createdAt])
+  @@index([authorId, createdAt])
+  @@map("threads")
+}
+
+model ThreadImage {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  threadId   String   @map("thread_id") @db.Uuid
+  uploaderId String   @map("uploader_id") @db.Uuid
+  objectKey  String   @unique @map("object_key")
+  altText    String?  @map("alt_text")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  thread     Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+
+  @@index([threadId, sortOrder])
+  @@index([uploaderId])
+  @@map("thread_images")
+}
+
+model Poll {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  threadId       String       @unique @map("thread_id") @db.Uuid
+  question       String       @db.VarChar(300)
+  multipleChoice Boolean      @default(false) @map("multiple_choice")
+  closesAt       DateTime?    @map("closes_at") @db.Timestamptz
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  thread         Thread       @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  options        PollOption[]
+
+  @@map("polls")
+}
+
+model PollOption {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pollId    String     @map("poll_id") @db.Uuid
+  label     String     @db.VarChar(200)
+  sortOrder Int        @default(0) @map("sort_order")
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes     PollVote[]
+
+  @@unique([pollId, label])
+  @@index([pollId, sortOrder])
+  @@map("poll_options")
+}
+
+model PollVote {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  optionId  String     @map("option_id") @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
+  @@index([userId, createdAt])
+  @@map("poll_votes")
+}
+
+model Comment {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  threadId     String     @map("thread_id") @db.Uuid
+  authorId     String     @map("author_id") @db.Uuid
+  parentId     String?    @map("parent_id") @db.Uuid
+  content      String
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz
+  isBestAnswer Boolean    @default(false) @map("is_best_answer")
+  thread       Thread     @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author       User       @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  parent       Comment?   @relation("CommentReplies", fields: [parentId], references: [id])
+  replies      Comment[]  @relation("CommentReplies")
+  reactions    Reaction[]
+
+  @@index([threadId, createdAt])
+  @@map("comments")
+}
+
+model Follow {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  followerId String           @map("follower_id") @db.Uuid
+  targetType FollowTargetType @map("target_type")
+  targetId   String           @map("target_id") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  follower   User             @relation("FollowActor", fields: [followerId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, targetType, targetId])
+  @@index([targetType, targetId, createdAt])
+  @@map("follows")
+}
+
+model Reaction {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  threadId  String?      @map("thread_id") @db.Uuid
+  commentId String?      @map("comment_id") @db.Uuid
+  type      ReactionType @default(LIKE)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread    Thread?      @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  comment   Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, threadId, type])
+  @@unique([userId, commentId, type])
+  @@map("reactions")
+}
+
+model Bookmark {
+  userId    String   @map("user_id") @db.Uuid
+  threadId  String   @map("thread_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread    Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@id([userId, threadId])
+  @@map("bookmarks")
+}
+
+model Tag {
+  id      String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name    String      @unique
+  slug    String      @unique
+  threads ThreadTag[]
+
+  @@map("tags")
+}
+
+model ThreadTag {
+  threadId String @map("thread_id") @db.Uuid
+  tagId    String @map("tag_id") @db.Uuid
+  thread   Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([threadId, tagId])
+  @@map("thread_tags")
+}
+
+model Route {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authorId     String        @map("author_id") @db.Uuid
+  name         String
+  slug         String        @unique
+  description  String
+  segment      Segment
+  distanceKm   Decimal       @map("distance_km") @db.Decimal(8, 2)
+  elevationM   Int?          @map("elevation_m")
+  startLat     Decimal?      @map("start_lat") @db.Decimal(9, 6)
+  startLng     Decimal?      @map("start_lng") @db.Decimal(9, 6)
+  gpxObjectKey String?       @map("gpx_object_key")
+  visibility   Visibility    @default(PUBLIC)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  author       User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  media        Media[]
+  ratings      RouteRating[]
+
+  @@index([segment, createdAt])
+  @@map("routes")
+}
+
+model RouteRating {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  routeId   String   @map("route_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  rating    Int
+  review    String?  @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  route     Route    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, userId])
+  @@index([userId, createdAt])
+  @@map("route_ratings")
+}
+
+model Community {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId     String              @map("owner_id") @db.Uuid
+  name        String
+  slug        String              @unique
+  description String
+  logoUrl     String?             @map("logo_url")
+  coverUrl    String?             @map("cover_url")
+  visibility  CommunityVisibility @default(PUBLIC)
+  category    String?
+  rules       String?
+  city        String?
+  segment     Segment
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  owner       User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  members     CommunityMember[]
+  events      Event[]
+  roles       CommunityRole[]
+  posts       CommunityPost[]
+
+  @@index([city, segment])
+  @@map("communities")
+}
+
+model CommunityMember {
+  communityId String                @map("community_id") @db.Uuid
+  userId      String                @map("user_id") @db.Uuid
+  role        String                @default("MEMBER")
+  status      CommunityMemberStatus @default(ACTIVE)
+  joinedAt    DateTime              @default(now()) @map("joined_at") @db.Timestamptz
+  community   Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([communityId, userId])
+  @@map("community_members")
+}
+
+model CommunityRole {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  communityId String    @map("community_id") @db.Uuid
+  name        String    @db.VarChar(60)
+  permissions String[]  @default([])
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, name])
+  @@index([communityId, createdAt])
+  @@map("community_roles")
+}
+
+model CommunityPost {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  communityId String    @map("community_id") @db.Uuid
+  authorId    String    @map("author_id") @db.Uuid
+  content     String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([communityId, createdAt])
+  @@index([authorId, createdAt])
+  @@map("community_posts")
+}
+
+model Event {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  communityId        String?            @map("community_id") @db.Uuid
+  organizerId        String             @map("organizer_id") @db.Uuid
+  title              String
+  slug               String             @unique
+  description        String
+  location           String
+  city               String?
+  activityType       String?            @map("activity_type")
+  latitude           Decimal?           @db.Decimal(9, 6)
+  longitude          Decimal?           @db.Decimal(9, 6)
+  startsAt           DateTime           @map("starts_at") @db.Timestamptz
+  endsAt             DateTime?          @map("ends_at") @db.Timestamptz
+  registrationEndsAt DateTime?          @map("registration_ends_at") @db.Timestamptz
+  capacity           Int?
+  difficulty         DifficultyLevel?
+  requiredEquipment  String?            @map("required_equipment")
+  fee                Decimal?           @db.Decimal(12, 2)
+  coverImageUrl      String?            @map("cover_image_url")
+  status             EventStatus        @default(PUBLISHED)
+  organizer          User               @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  community          Community?         @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  participants       EventParticipant[]
+
+  @@index([startsAt, status])
+  @@map("community_events")
+}
+
+model EventParticipant {
+  eventId  String            @map("event_id") @db.Uuid
+  userId   String            @map("user_id") @db.Uuid
+  status   ParticipantStatus @default(GOING)
+  joinedAt DateTime          @default(now()) @map("joined_at") @db.Timestamptz
+  event    Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@map("event_participants")
+}
+
+model Media {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId   String    @map("owner_id") @db.Uuid
+  threadId  String?   @map("thread_id") @db.Uuid
+  routeId   String?   @map("route_id") @db.Uuid
+  type      MediaType
+  objectKey String    @unique @map("object_key")
+  mimeType  String    @map("mime_type")
+  sizeBytes Int       @map("size_bytes")
+  altText   String?   @map("alt_text")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  thread    Thread?   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  route     Route?    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+  @@map("media")
+}
+
+model Report {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reporterId String       @map("reporter_id") @db.Uuid
+  entityType String       @map("entity_type")
+  entityId   String       @map("entity_id") @db.Uuid
+  reason     String
+  details    String?
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@map("reports")
+}
+
+model Notification {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?        @map("read_at") @db.Timestamptz
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model DirectMessage {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  senderId    String    @map("sender_id") @db.Uuid
+  recipientId String    @map("recipient_id") @db.Uuid
+  content     String    @db.VarChar(4000)
+  readAt      DateTime? @map("read_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  sender      User      @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User      @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@map("direct_messages")
+}
+
+model Conversation {
+  id           String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime?                 @map("deleted_at") @db.Timestamptz
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([updatedAt])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  lastReadAt     DateTime?    @map("last_read_at") @db.Timestamptz
+  isBlocked      Boolean      @default(false) @map("is_blocked")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, updatedAt])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  senderId       String       @map("sender_id") @db.Uuid
+  content        String       @db.VarChar(4000)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("messages")
+}
+
+model ModerationAction {
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId    String               @map("actor_id") @db.Uuid
+  type       ModerationActionType
+  entityType String               @map("entity_type")
+  entityId   String               @map("entity_id") @db.Uuid
+  reason     String
+  notes      String?
+  expiresAt  DateTime?            @map("expires_at") @db.Timestamptz
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  actor      User                 @relation("ModerationActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("moderation_actions")
+}
+
+model Warning {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String    @map("recipient_id") @db.Uuid
+  issuerId    String    @map("issuer_id") @db.Uuid
+  reason      String
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  recipient   User      @relation("WarningRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  issuer      User      @relation("WarningIssuer", fields: [issuerId], references: [id], onDelete: Restrict)
+
+  @@index([recipientId, createdAt])
+  @@index([issuerId, createdAt])
+  @@map("warnings")
+}
+
+model Badge {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String      @unique @db.VarChar(80)
+  slug        String      @unique @db.VarChar(80)
+  description String
+  icon        String?
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  users       UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  badgeId   String   @map("badge_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([badgeId])
+  @@map("user_badges")
+}
+
+model ReputationTransaction {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  points      Int
+  reason      ReputationReason
+  entityType  String?          @map("entity_type")
+  entityId    String?          @map("entity_id") @db.Uuid
+  description String?
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@map("reputation_transactions")
+}
